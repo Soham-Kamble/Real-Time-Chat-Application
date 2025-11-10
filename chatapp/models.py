@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 class ChatRoom(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(unique=True)
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE)
 
 class ChatMessage(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)

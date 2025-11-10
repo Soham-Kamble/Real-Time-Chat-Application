@@ -57,6 +57,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'message': message,
             'username': username,
             'room': room,
+            'timestamp': event['timestamp'],
         }))
 
     @sync_to_async

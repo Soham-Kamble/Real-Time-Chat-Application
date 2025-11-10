@@ -1,10 +1,20 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from .models import ChatRoom, ChatMessage
 from django.utils.text import slugify
 from .forms import ChatRoomForm
 from django.contrib.auth.decorators import login_required
 
-# Create your views here.
+@login_required
+def delete_room(request,slug):
+    room = get_object_or_404(ChatRoom, slug=slug)
+
+    if room.created_by != request.user:
+        return redirect('index')
+
+    room.delete()
+    return redirect('index')
+
+@login_required
 def index(request):
     chatrooms = ChatRoom.objects.all()
 
@@ -17,7 +27,7 @@ def chatroom(request,slug):
     return render(request,'chatapp/room.html',{'chatroom':chatroom,'messages':messages})
 
 
-
+@login_required
 def create_room(request):
     if request.method == "POST":
         form = ChatRoomForm(request.POST)
@@ -33,6 +43,7 @@ def create_room(request):
                 counter += 1
 
             room.slug = slug
+            room.created_by = request.user
             room.save()
             return redirect("chatroom", slug=room.slug)
     else:
