@@ -1,0 +1,46 @@
+{% extends "chatapp/base.html" %}
+{% block title %}Inbox · WaveChat{% endblock %}
+{% block body %}
+<section class="content-page">
+    <header class="page-heading"><h1>Inbox</h1><p>Room invitations and messages that mention you.</p></header>
+    <div class="inbox-grid">
+        <section class="panel" aria-labelledby="invitations-title">
+            <h2 id="invitations-title">Invitations</h2>
+            {% for invite in invitations %}
+                <article class="inbox-item">
+                    <span class="room-mark private-mark" aria-hidden="true"><span class="lock-icon"></span></span>
+                    <div><h3>{{ invite.room.name }}</h3><p>Invited by {{ invite.room.created_by.get_username }}</p>
+                        <div class="item-actions">
+                            <form method="post" action="{% url 'respond_to_invite' invite.pk 'accept' %}">{% csrf_token %}<button class="button primary" type="submit">Accept</button></form>
+                            <form method="post" action="{% url 'respond_to_invite' invite.pk 'decline' %}">{% csrf_token %}<button class="button" type="submit">Decline</button></form>
+                        </div>
+                    </div>
+                </article>
+            {% empty %}<p class="empty-note">No pending invitations.</p>{% endfor %}
+            {% if invitations.has_other_pages %}
+                <nav class="pagination" aria-label="Invitation pages">
+                    {% if invitations.has_previous %}<a class="button" href="?{% querystring invite_page=invitations.previous_page_number %}">Previous</a>{% endif %}
+                    <span>Page {{ invitations.number }} of {{ invitations.paginator.num_pages }}</span>
+                    {% if invitations.has_next %}<a class="button" href="?{% querystring invite_page=invitations.next_page_number %}">Next</a>{% endif %}
+                </nav>
+            {% endif %}
+        </section>
+        <section class="panel" aria-labelledby="mentions-title">
+            <h2 id="mentions-title">Mentions</h2>
+            {% for mention in mentions %}
+                <article class="inbox-item{% if not mention.is_read %} unread-item{% endif %}">
+                    <span class="avatar" aria-hidden="true">{{ mention.message.user.get_username|first|upper }}</span>
+                    <div>
+                        <h3>{{ mention.message.user.get_username }} in {{ mention.message.room.name }}{% if not mention.is_read %}<span class="sr-only">, unread</span>{% endif %}</h3>
+                        <p>{{ mention.message.message_content|truncatechars:140 }}</p>
+                        <form class="item-actions" method="post" action="{% url 'open_mention' mention.pk %}">
+                            {% csrf_token %}<button class="button" type="submit">Open message →</button>
+                        </form>
+                    </div>
+                </article>
+            {% empty %}<p class="empty-note">No mentions yet.</p>{% endfor %}
+            {% include "chatapp/pagination.html" with page=mentions %}
+        </section>
+    </div>
+</section>
+{% endblock %}

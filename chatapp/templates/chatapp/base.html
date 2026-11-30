@@ -1,86 +1,51 @@
-<!DOCTYPE html>
+{% load static %}
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WaveChat</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f4fc">
+    <title>{% block title %}WaveChat{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'chatapp/app.css' %}">
+    {% if user.is_authenticated %}<script src="{% static 'chatapp/activity.js' %}" defer></script>{% endif %}
+    {% block scripts %}{% endblock %}
 </head>
-
-<body class="bg-gradient-to-br from-blue-50 to-purple-50 font-sans">
-
-    <!-- Navbar -->
-    <nav class="bg-white/80 backdrop-blur-md shadow-xl sticky top-0 z-50">
-        <div class="container mx-auto flex flex-wrap items-center justify-between px-6 py-4">
-            
-            <!-- Logo -->
-            <a href="{% url 'index' %}" class="flex items-center space-x-3">
-                <img class="h-12 w-12 rounded-full shadow-lg"
-                     src="https://cdn1.iconfinder.com/data/icons/unicons-line-vol-2/24/comment-message-1024.png"
-                     alt="Chats Logo">
-                <span class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">
-                    WaveChat
-                </span>
+<body{% if user.is_authenticated %} data-activity-url="{% url 'activity' %}"{% endif %}>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="shell header-content">
+            <a class="brand" href="{% url 'home' %}">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+                WaveChat
             </a>
-
-            <!-- Navigation Links -->
-            <ul class="flex flex-wrap items-center space-x-4 mt-2 sm:mt-0">
-
+            <nav aria-label="Main navigation">
                 {% if user.is_authenticated %}
-                <!-- Logged In Links -->
-                <li>
-                    <a href="{% url 'index' %}"
-                       class="px-4 py-2 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition shadow">
-                       Rooms
-                    </a>
-                </li>
-                <li>
-                    <a href="{% url 'create_room' %}"
-                       class="px-4 py-2 rounded-2xl bg-white/70 text-gray-700 hover:bg-white transition shadow">
-                       Create Room
-                    </a>
-                </li>
-                <li>
-                    <span class="px-4 py-2 rounded-2xl bg-gray-100/80 text-gray-700 shadow">
-                        Hello, {{ user.username }}
-                    </span>
-                </li>
-                <li>
-                    <form method="post" action="{% url 'logout' %}" class="inline">
-                        {% csrf_token %}
-                        <button type="submit"
-                                class="px-4 py-2 rounded-2xl bg-red-500 text-white hover:bg-red-600 transition shadow">
-                            Logout
-                        </button>
-                    </form>
-                </li>
+                    <a class="nav-link"{% if request.resolver_match.url_name == 'index' %} aria-current="page"{% endif %} href="{% url 'index' %}">Rooms</a>
+                    <a class="nav-link inbox-link"{% if request.resolver_match.url_name == 'inbox' %} aria-current="page"{% endif %} href="{% url 'inbox' %}">Inbox <span class="count" id="inbox-count" hidden></span></a>
+                    <details class="profile">
+                        <summary aria-label="Account menu"><span class="avatar">{{ user.get_username|first|upper }}</span></summary>
+                        <div class="profile-menu">
+                            <strong>{{ user.get_username }}</strong>
+                            <form method="post" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button class="nav-link" type="submit">Sign out</button>
+                            </form>
+                        </div>
+                    </details>
                 {% else %}
-                <!-- Logged Out Links -->
-                
-                <li>
-                    <a href="{% url 'register' %}"
-                       class="px-4 py-2 rounded-2xl bg-green-500 text-white hover:bg-green-600 transition shadow">
-                       Register
-                    </a>
-                </li>
-                <li>
-                    <a href="{% url 'login' %}"
-                       class="px-4 py-2 rounded-2xl bg-blue-500 text-white hover:bg-blue-600 transition shadow">
-                       Login
-                    </a>
-                </li>
+                    <a class="nav-link" href="{% url 'login' %}">Sign in</a>
+                    <a class="button primary" href="{% url 'register' %}">Create account</a>
                 {% endif %}
-
-            </ul>
+            </nav>
         </div>
-    </nav>
-
-    <!-- Main content -->
-    <main class="container mx-auto mt-6 px-4">
-        {% block body %}
-        {% endblock %}
+    </header>
+    <main id="main" class="shell" tabindex="-1">
+        {% if messages %}
+            <ul class="flash-list" aria-live="polite">
+                {% for flash in messages %}<li class="flash {{ flash.tags }}">{{ flash }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        {% block body %}{% endblock %}
     </main>
-
 </body>
 </html>

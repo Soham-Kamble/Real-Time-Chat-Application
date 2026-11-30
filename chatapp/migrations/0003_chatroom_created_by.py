@@ -13,10 +13,18 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
-            model_name='chatroom',
-            name='created_by',
-            field=models.ForeignKey(default=1, on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
-            preserve_default=False,
+        # Legacy rooms have no recorded creator. Keep the original migration state
+        # so 0004 can normalize the schema for databases that already applied 0003.
+        migrations.SeparateDatabaseAndState(
+            database_operations=[migrations.AddField(
+                model_name='chatroom',
+                name='created_by',
+                field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            )],
+            state_operations=[migrations.AddField(
+                model_name='chatroom',
+                name='created_by',
+                field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            )],
         ),
     ]

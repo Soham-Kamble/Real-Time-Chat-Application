@@ -1,0 +1,17 @@
+<div data-member-list>
+    {% if members %}
+        <ul class="member-list">
+            {% for member in members %}
+                <li>
+                    <span>{{ member.user.get_username }}</span>
+                    <form method="post" action="{% url 'remove_member' chatroom.slug member.user_id %}">
+                        {% csrf_token %}
+                        <button class="nav-link remove-button" type="submit" aria-label="Remove {{ member.user.get_username }}">Remove</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No invited members have joined yet.</p>
+    {% endif %}
+</div>
