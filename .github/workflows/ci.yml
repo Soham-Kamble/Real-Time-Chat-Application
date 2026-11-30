@@ -1,0 +1,59 @@
+name: Chat checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - database-url: "sqlite://:memory:"
+            redis-url: ""
+          - database-url: postgresql://wavechat:local-ci-only@127.0.0.1:5432/wavechat
+            redis-url: redis://127.0.0.1:6379/0
+    env:
+      DJANGO_DEBUG: "true"
+      DJANGO_DATABASE_URL: ${{ matrix.database-url }}
+      DJANGO_REDIS_URL: ${{ matrix.redis-url }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: wavechat
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: wavechat
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U wavechat" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py collectstatic --noinput
+      - run: python manage.py test
+      - run: node --check chatapp/static/chatapp/room.js
+      - run: node --check chatapp/static/chatapp/activity.js
+      - if: matrix.redis-url != ''
+        run: |
+          python -m pip install -r requirements-benchmark.txt
+          python manage.py migrate --noinput
+          python manage.py benchmark_chat --clients-per-worker 2 --messages 4

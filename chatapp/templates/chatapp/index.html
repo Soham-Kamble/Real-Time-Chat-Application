@@ -1,382 +1,47 @@
-{% extends 'chatapp/base.html' %}
+{% extends "chatapp/base.html" %}
+{% block title %}Rooms · WaveChat{% endblock %}
 {% block body %}
-
-<style>
-  :root {
-    --primary: 262 83% 58%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 270 20% 96%;
-    --muted-foreground: 240 4% 46%;
-    --border: 240 6% 90%;
-    --card: 0 0% 100%;
-    --gradient-primary: linear-gradient(135deg, hsl(262, 83%, 58%), hsl(285, 85%, 65%));
-    --gradient-secondary: linear-gradient(135deg, hsl(220, 70%, 95%), hsl(245, 100%, 99%));
-    --gradient-accent: linear-gradient(45deg, hsl(262, 83%, 58%), hsl(220, 100%, 70%));
-    --shadow-elegant: 0 20px 40px -12px hsl(262 83% 58% / 0.25);
-    --shadow-soft: 0 8px 30px -8px hsl(240 10% 4% / 0.1);
-    --shadow-glow: 0 0 40px hsl(262 83% 58% / 0.3);
-  }
-
-  .chat-container {
-    min-height: 100vh;
-    background: var(--gradient-secondary);
-    padding: 2rem 1rem;
-  }
-
-  .content-wrapper {
-    max-width: 1200px;
-    margin: 0 auto;
-    animation: fadeInUp 0.8s ease-out;
-  }
-
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .header-section {
-    text-align: center;
-    margin-bottom: 3rem;
-  }
-
-  .header-icon {
-    display: inline-block;
-    padding: 1rem;
-    background: var(--gradient-primary);
-    border-radius: 50%;
-    box-shadow: var(--shadow-glow);
-    margin-bottom: 1.5rem;
-    animation: pulse 2s infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% {
-      transform: scale(1);
-    }
-    50% {
-      transform: scale(1.05);
-    }
-  }
-
-  .header-icon svg {
-    width: 3rem;
-    height: 3rem;
-    color: hsl(var(--primary-foreground));
-  }
-
-  .main-title {
-    font-size: 3rem;
-    font-weight: 800;
-    background: var(--gradient-primary);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    margin-bottom: 1rem;
-    letter-spacing: -0.02em;
-  }
-
-  .subtitle {
-    font-size: 1.25rem;
-    color: hsl(var(--muted-foreground));
-    max-width: 600px;
-    margin: 0 auto;
-    line-height: 1.6;
-  }
-
-  .rooms-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 2rem;
-    margin-top: 2rem;
-  }
-
-  .room-card {
-    position: relative;
-    background: hsla(0, 0%, 100%, 0.8);
-    backdrop-filter: blur(16px);
-    border-radius: 1.5rem;
-    padding: 2rem;
-    text-decoration: none;
-    color: inherit;
-    border: 1px solid hsl(var(--border));
-    box-shadow: var(--shadow-soft);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    overflow: hidden;
-  }
-
-  .room-card:before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: var(--gradient-primary);
-    transform: scaleX(0);
-    transition: transform 0.3s ease;
-  }
-
-  .room-card:hover {
-    transform: translateY(-8px);
-    box-shadow: var(--shadow-elegant);
-    border-color: hsla(262, 83%, 58%, 0.3);
-  }
-
-  .room-card:hover:before {
-    transform: scaleX(1);
-  }
-
-  .room-header {
-    display: flex;
-    align-items: center;
-    margin-bottom: 1rem;
-  }
-
-  .room-icon {
-    width: 3rem;
-    height: 3rem;
-    background: var(--gradient-accent);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-right: 1rem;
-    box-shadow: 0 4px 12px hsla(262, 83%, 58%, 0.2);
-  }
-
-  .room-icon svg {
-    width: 1.5rem;
-    height: 1.5rem;
-    color: hsl(var(--primary-foreground));
-  }
-
-  .room-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: hsl(240, 10%, 4%);
-    margin: 0;
-  }
-
-  .room-description {
-    color: hsl(var(--muted-foreground));
-    font-size: 0.95rem;
-    line-height: 1.5;
-    margin-bottom: 1.5rem;
-  }
-
-  .room-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 1rem;
-    border-top: 1px solid hsl(var(--border));
-  }
-
-  .room-status {
-    display: flex;
-    align-items: center;
-    font-size: 0.875rem;
-    color: hsl(var(--muted-foreground));
-  }
-
-  .status-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    background: hsl(120, 70%, 50%);
-    border-radius: 50%;
-    margin-right: 0.5rem;
-    animation: blink 2s infinite;
-  }
-
-  @keyframes blink {
-    0%, 50% { opacity: 1; }
-    51%, 100% { opacity: 0.3; }
-  }
-
-  .join-arrow {
-    width: 1.5rem;
-    height: 1.5rem;
-    color: hsl(var(--primary));
-    transition: transform 0.3s ease;
-  }
-
-  .room-card:hover .join-arrow {
-    transform: translateX(4px);
-  }
-
-  .empty-state {
-    text-align: center;
-    padding: 4rem 2rem;
-    background: hsla(0, 0%, 100%, 0.6);
-    backdrop-filter: blur(16px);
-    border-radius: 1.5rem;
-    border: 1px solid hsl(var(--border));
-    box-shadow: var(--shadow-soft);
-  }
-
-  .empty-icon {
-    width: 4rem;
-    height: 4rem;
-    color: hsl(var(--muted-foreground));
-    margin: 0 auto 1rem;
-  }
-
-  .empty-title {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: hsl(240, 10%, 4%);
-    margin-bottom: 0.5rem;
-  }
-
-  .empty-description {
-    color: hsl(var(--muted-foreground));
-    font-size: 1rem;
-  }
-
-  .create-room-btn {
-    display: inline-flex;
-    align-items: center;
-    margin-top: 2rem;
-    padding: 0.75rem 1.5rem;
-    background: var(--gradient-primary);
-    color: hsl(var(--primary-foreground));
-    text-decoration: none;
-    border-radius: 0.75rem;
-    font-weight: 600;
-    box-shadow: var(--shadow-elegant);
-    transition: all 0.3s ease;
-  }
-
-  .create-room-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-glow);
-    color: hsl(var(--primary-foreground));
-  }
-
-  .create-room-btn svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-right: 0.5rem;
-  }
-
-  /* Responsive adjustments */
-  @media (max-width: 768px) {
-    .main-title {
-      font-size: 2rem;
-    }
-    
-    .rooms-grid {
-      grid-template-columns: 1fr;
-      gap: 1.5rem;
-    }
-    
-    .room-card {
-      padding: 1.5rem;
-    }
-  }
-</style>
-
-<div class="chat-container">
-  <div class="content-wrapper">
-    <!-- Header Section -->
-    <div class="header-section">
-      <div class="header-icon">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-        </svg>
-      </div>
-      <h1 class="main-title">Chat Rooms</h1>
-      <p class="subtitle">
-        Connect with others in our vibrant community spaces. Choose a room and start meaningful conversations.
-      </p>
+<section class="directory">
+    <div class="hero directory-heading">
+        <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div>
+            <h1>Chat rooms</h1>
+            <p>Join an open conversation or invite people to a private room.</p>
+        </div>
+        <a class="button hero-button" href="{% url 'create_room' %}">+ New room</a>
     </div>
-
-    <!-- Chat Rooms Grid -->
-    {% if chatrooms %}
-    <div class="rooms-grid">
-      {% for chatroom in chatrooms %}
-      <div class="room-card group transition-all hover:scale-[1.02] hover:shadow-xl relative">
-        
-        {% if chatroom.created_by == request.user %}
-<div class="absolute top-3 right-3 z-10">
-  <a href="{% url 'delete_room' chatroom.slug %}"
-     onclick="return confirm('⚠️ Are you sure you want to delete this room? This action cannot be undone.');"
-     title="Delete this room"
-     class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium
-            hover:bg-red-700 active:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-300
-            transition-all duration-300 shadow-sm hover:shadow-md">
-
-    <!-- Trash icon (optional, can remove if you want text only) -->
-    <svg xmlns="http://www.w3.org/2000/svg"
-         fill="none"
-         viewBox="0 0 24 24"
-         stroke-width="2"
-         stroke="currentColor"
-         class="w-4 h-4">
-      <path stroke-linecap="round" stroke-linejoin="round"
-            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-3h4m-6 3h8m-9 0l1 12m8-12l1 12" />
-    </svg>
-
-    Delete
-  </a>
-</div>
-{% endif %}
-
-
-        <!-- Clickable Room Body -->
-        <a href="{% url 'chatroom' chatroom.slug %}" class="block">
-          <div class="room-header flex items-center space-x-3">
-            <div
-              class="room-icon flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-md">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-5 h-5">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a2 2 0 01-2-2v-2M9 7h6a2 2 0 012 2v6a2 2 0 01-2 2H9l-4 4V9a2 2 0 012-2z" />
-              </svg>
-            </div>
-            <h3 class="room-title text-lg font-semibold text-gray-800 group-hover:text-blue-600 transition">
-              {{ chatroom.name }}
-            </h3>
-          </div>
-
-          <p class="room-description mt-3 text-gray-600">
-            {% if chatroom.description %}
-              {{ chatroom.description|truncatechars:100 }}
-            {% else %}
-              Join this exciting chat room and connect with amazing people from around the world.
-            {% endif %}
-          </p>
-
-          <div class="room-footer mt-4">
-            <div class="room-status">
-              <div class="status-dot"></div>
-              <span>Active now</span>
-            </div>
-            <svg class="join-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M17 8l4 4m0 0l-4 4m4-4H3" />
-            </svg>
-          </div>
-        </a>
-      </div>
-      {% endfor %}
-    </div>
-
+    <form class="search" method="get">
+        <label class="sr-only" for="room-search">Search rooms</label>
+        <input id="room-search" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search rooms">
+        <button class="button" type="submit">Search</button>
+        {% if query %}<a class="nav-link" href="{% url 'index' %}">Clear</a>{% endif %}
+    </form>
+    {% if page.object_list %}
+        <ul class="room-grid">
+            {% for room in page %}
+                <li>
+                    <a class="room-card" href="{% url 'chatroom' room.slug %}">
+                        <span class="room-mark{% if room.is_private %} private-mark{% endif %}" aria-hidden="true">{% if room.is_private %}<span class="lock-icon"></span>{% else %}#{% endif %}</span>
+                        <div class="room-card-text">
+                            <h2>{{ room.name }}</h2>
+                            <p>{% if room.is_private %}Private{% else %}Open{% endif %}{% if room.created_by_id %} · {% if room.created_by_id == user.pk %}You own this room{% else %}{{ room.created_by.get_username }}{% endif %}{% endif %}</p>
+                        </div>
+                        <span class="count" data-room-count="{{ room.pk }}"{% if not room.unread_count %} hidden{% endif %}>{{ room.unread_count }}<span class="sr-only"> unread</span></span>
+                        <span class="card-arrow" aria-hidden="true">↗</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+        {% include "chatapp/pagination.html" %}
     {% else %}
-    <!-- Empty State -->
-    <div class="empty-state">
-      <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-      </svg>
-      <h3 class="empty-title">No Chat Rooms Yet</h3>
-      <p class="empty-description">Create your first chat room and start connecting with others!</p>
-    </div>
-{% endif %}
+        <div class="empty-panel">
+            <span class="room-mark" aria-hidden="true">#</span>
+            {% if query %}
+                <h2>No matching rooms</h2><p>Try a different room name.</p>
+            {% else %}
+                <h2>No rooms yet</h2><p>Create a room to start a conversation.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
 {% endblock %}

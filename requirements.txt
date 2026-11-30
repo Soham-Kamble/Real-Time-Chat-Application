@@ -1,0 +1,7 @@
+Django>=5.2.19,<5.3
+channels==4.3.2
+daphne==4.2.3
+channels-redis==4.3.0
+django-environ>=0.12,<1
+psycopg[binary,pool]>=3.2,<4
+whitenoise>=6.9,<7

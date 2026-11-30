@@ -1,27 +1,22 @@
-from django.contrib.auth.views import LoginView, LogoutView
-from django.shortcuts import redirect, render
-from .forms import RegisterForm
 from django.contrib.auth import login
+from django.contrib.auth.views import LoginView
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_http_methods
 
-# Register view
+from .forms import RegisterForm
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
 def register(request):
-    if request.method == 'POST':
-        form = RegisterForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            return redirect('login')  # or your home page
-    else:
-        form = RegisterForm()
-    return render(request, 'users/register.html', {'form': form})
+    if request.user.is_authenticated:
+        return redirect("index")
+    form = RegisterForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        login(request, form.save())
+        return redirect("index")
+    return render(request, "users/register.html", {"form": form})
 
 
-# Custom login view
 class CustomLoginView(LoginView):
-    template_name = 'users/login.html'
-    next_page = '/rooms/'
-
-
-# Custom logout view
-class CustomLogoutView(LogoutView):
-    next_page = 'login' 
+    template_name = "users/login.html"
+    redirect_authenticated_user = True

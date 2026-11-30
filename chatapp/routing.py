@@ -1,6 +1,7 @@
-from django.urls import re_path
-from . import consumers
+from django.urls import path
+
+from .consumers import ChatConsumer
 
 websocket_urlpatterns = [
-    re_path(r'ws/(?P<slug>[-\w]+)/$', consumers.ChatConsumer.as_asgi()),
+    path("ws/<slug:slug>/", ChatConsumer.as_asgi(), name="chat_socket"),
 ]

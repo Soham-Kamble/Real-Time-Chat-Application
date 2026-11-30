@@ -1,0 +1,27 @@
+{% extends "chatapp/base.html" %}
+{% block title %}Search {{ chatroom.name }} · WaveChat{% endblock %}
+{% block body %}
+<section class="content-page search-page">
+    <a class="back-link" href="{% url 'chatroom' chatroom.slug %}">← {{ chatroom.name }}</a>
+    <header class="page-heading"><h1>Search messages</h1></header>
+    <form class="search" method="get">
+        <label class="sr-only" for="message-search">Search this room</label>
+        <input id="message-search" type="search" name="q" value="{{ query }}" maxlength="120" placeholder="Search this room" required>
+        <button class="button primary" type="submit">Search</button>
+    </form>
+    {% if query %}
+        <div class="panel">
+            <h2>{{ page.paginator.count }} result{{ page.paginator.count|pluralize }} for “{{ query }}”</h2>
+            {% for message in page %}
+                <a class="search-result" href="{% url 'chatroom' chatroom.slug %}?message={{ message.pk }}#message-{{ message.pk }}">
+                    <strong>{{ message.user.get_username }}</strong>
+                    <time datetime="{{ message.date|date:'c' }}">{{ message.date|date:"M j, Y, H:i" }} UTC</time>
+                    <p>{{ message.message_content|truncatechars:260 }}</p>
+                    <span>Jump to message →</span>
+                </a>
+            {% endfor %}
+            {% include "chatapp/pagination.html" %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
